@@ -1,23 +1,32 @@
 import logging
 
-from sqlalchemy.exc import OperationalError
-from redis.exceptions import ConnectionError as RedisConnectionError, TimeoutError as RedisTimeoutError
 from celery.exceptions import SoftTimeLimitExceeded
+from redis.exceptions import ConnectionError as RedisConnectionError
+from redis.exceptions import TimeoutError as RedisTimeoutError
+from sqlalchemy.exc import OperationalError
 
 from app.broker.handlers import handle_generate_pdf
 from app.broker.worker import celery_app
-from app.utils.constants import DOWNLOAD_URL, TASK_NAME
-from app.utils.exceptions import PermanentError
 from app.publishers import event_publisher
 from app.schemas.contracts import PdfRequest
+from app.utils.constants import DOWNLOAD_URL, TASK_NAME
+from app.utils.exceptions import PermanentError
 from config import settings
 
 log = logging.getLogger(__name__)
 
-RETRYABLE_EXCEPTIONS = (OperationalError, ConnectionError, TimeoutError, RedisConnectionError, RedisTimeoutError)
+RETRYABLE_EXCEPTIONS = (
+    OperationalError,
+    ConnectionError,
+    TimeoutError,
+    RedisConnectionError,
+    RedisTimeoutError,
+)
 
 
-@celery_app.task(bind=True, max_retries=3, name=TASK_NAME, soft_time_limit=25, time_limit=30)
+@celery_app.task(
+    bind=True, max_retries=3, name=TASK_NAME, soft_time_limit=25, time_limit=30
+)
 def generate_pdf_task(self, request_data: dict):
     request = PdfRequest(**request_data)
     try:
@@ -36,7 +45,9 @@ def generate_pdf_task(self, request_data: dict):
         return result
     except SoftTimeLimitExceeded:
         log.error("Task time out for %s", request.request_id)
-        event_publisher.task_failed(request.request_id, "Превышено время генерации. Попробуйте позже")
+        event_publisher.task_failed(
+            request.request_id, "Превышено время генерации. Попробуйте позже"
+        )
         raise
 
     except RETRYABLE_EXCEPTIONS as exc:

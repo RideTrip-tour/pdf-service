@@ -3,7 +3,11 @@ import logging
 from fastapi import Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.crud.pdf_history import get_pdf_by_request_id, search_user_history, check_pdf_exists
+from app.crud.pdf_history import (
+    check_pdf_exists,
+    get_pdf_by_request_id,
+    search_user_history,
+)
 from app.db.database import get_session
 from app.schemas.contracts import TourPdfResponce
 from app.schemas.internal import TourExtraData
@@ -19,8 +23,7 @@ class PDFService:
         pdf_metadata = check_pdf_exists(self.session, request_id)
         if not pdf_metadata:
             raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="PDF not found"
+                status_code=status.HTTP_404_NOT_FOUND, detail="PDF not found"
             )
         return pdf_metadata
 

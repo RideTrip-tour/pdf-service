@@ -1,10 +1,10 @@
 from sqlalchemy.orm import Session
 
 from app.crud.pdf_history import save_pdf_history
-from app.utils.exceptions import PermanentError
 from app.schemas.contracts import PdfRequest
 from app.service.renderer import render_tour_pdf
 from app.service.sanitize import sanitize_payload
+from app.utils.exceptions import PermanentError
 
 
 def process_message(db: Session, request: PdfRequest) -> bool:

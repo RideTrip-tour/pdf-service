@@ -1,19 +1,18 @@
 import json
 import logging
 
-from celery.result import AsyncResult
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import StreamingResponse
 
-from app.broker.worker import celery_app
-from app.utils.constants import DOWNLOAD_URL
 from app.publishers import task_publisher
 from app.routes.dependencies import AnonymDep, PDFServiceDep, UserDep
 from app.schemas.contracts import PdfRequest
+from app.utils.constants import DOWNLOAD_URL
 from config import settings
 
 router = APIRouter(prefix="/api/pdf", tags=["pdf"])
 log = logging.getLogger(__name__)
+
 
 @router.post("/generate_tour", status_code=202)
 async def generate_pdf(
@@ -40,18 +39,21 @@ async def get_status(service: PDFServiceDep, request_id: str, request: Request):
     redis_status = await consumer.get_current_status(request_id)
     if redis_status:
         if redis_status.get("status") == "ready":
-            return {"request_id": request_id, "status": "SUCCESS", "url": redis_status.get("url", url)}
+            return {
+                "request_id": request_id,
+                "status": "SUCCESS",
+                "url": redis_status.get("url", url),
+            }
         return {
             "request_id": request_id,
             "status": redis_status.get("status", "processing"),
-            "reason": redis_status.get("reason")
+            "reason": redis_status.get("reason"),
         }
     return {
         "request_id": request_id,
         "status": "pending",
-        "message": "Задача в очереди или не найдена"
+        "message": "Задача в очереди или не найдена",
     }
-
 
 
 @router.get("/events/{request_id}")

@@ -1,5 +1,5 @@
-from app.utils.constants import TASK_NAME
 from app.publishers.connectors import BaseConnector, PublishResult
+from app.utils.constants import TASK_NAME
 
 
 class TaskPublisher:

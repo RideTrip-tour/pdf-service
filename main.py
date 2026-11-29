@@ -8,9 +8,9 @@ from internal_middleware import (
     build_user_context_middleware,
 )
 
+from app.publishers.event_consumer import EventConsumer
 from app.routes.pdf import router
 from app.utils.logging import LOGGING_CONFIG
-from app.publishers.event_consumer import EventConsumer
 from config import settings
 
 logging.config.dictConfig(LOGGING_CONFIG)
