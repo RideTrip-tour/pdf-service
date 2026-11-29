@@ -1,4 +1,4 @@
-from app.constants import TASK_NAME
+from app.utils.constants import TASK_NAME
 from app.publishers.connectors import BaseConnector, PublishResult
 
 

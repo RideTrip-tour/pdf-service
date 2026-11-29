@@ -1,18 +1,19 @@
 import json
+import logging
 
 from celery.result import AsyncResult
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Request, Response
 from fastapi.responses import StreamingResponse
 
 from app.broker.worker import celery_app
-from app.constants import DOWNLOAD_URL
-from app.publishers import event_consumer, task_publisher
+from app.utils.constants import DOWNLOAD_URL
+from app.publishers import task_publisher
 from app.routes.dependencies import AnonymDep, PDFServiceDep, UserDep
 from app.schemas.contracts import PdfRequest
 from config import settings
 
 router = APIRouter(prefix="/api/pdf", tags=["pdf"])
-
+log = logging.getLogger(__name__)
 
 @router.post("/generate_tour", status_code=202)
 async def generate_pdf(
@@ -27,29 +28,42 @@ async def generate_pdf(
     }
 
 
-@router.get("status_pdf/{request_id}")
-async def get_status(request_id: str):
-    task = AsyncResult(request_id, app=celery_app)
-    status = task.state
-    response = {"request_id": request_id, "status": status}
-    if status == "SUCCESS":
-        response["url"] = DOWNLOAD_URL.format(
-            url_prefix=settings.url_prefix, request_id=request_id
-        )
-    if status == "FAILURE":
-        response["reason"] = str(task.result) if task.result else "Unknown error"
-    return response
+@router.get("/status_pdf/{request_id}")
+async def get_status(service: PDFServiceDep, request_id: str, request: Request):
+    url = DOWNLOAD_URL.format(url_prefix=settings.url_prefix, request_id=request_id)
+
+    pdf_from_db = service.get_pdf_without_bytes(request_id)
+    if pdf_from_db:
+        return {"request_id": request_id, "status": "SUCCESS", "url": url}
+
+    consumer = request.app.state.event_consumer
+    redis_status = await consumer.get_current_status(request_id)
+    if redis_status:
+        if redis_status.get("status") == "ready":
+            return {"request_id": request_id, "status": "SUCCESS", "url": redis_status.get("url", url)}
+        return {
+            "request_id": request_id,
+            "status": redis_status.get("status", "processing"),
+            "reason": redis_status.get("reason")
+        }
+    return {
+        "request_id": request_id,
+        "status": "pending",
+        "message": "Задача в очереди или не найдена"
+    }
+
 
 
 @router.get("/events/{request_id}")
-async def pdf_events(request_id: str):
+async def pdf_events(request_id: str, request: Request):
     """SSE-поток для ожидания результата генерации PDF.
     Открывается сразу после отправки заявки на генерацию.
     Сервер опрашивает Redis-кэш по ключу task_updates:{request_id}
     до 30 раз с интервалом 1 секунда."""
 
     async def event_generator():
-        async for result in event_consumer.wait_for_result(request_id):
+        consumer = request.app.state.event_consumer
+        async for result in consumer.wait_for_result(request_id):
             yield f"data: {json.dumps(result)}\n\n"
 
     return StreamingResponse(

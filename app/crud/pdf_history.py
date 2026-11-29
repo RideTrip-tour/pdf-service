@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, defer
 
 from app.db.models import UserPDFHistory
 from app.schemas.contracts import PdfRequest
@@ -12,6 +12,14 @@ from app.schemas.internal import TourExtraData
 def get_pdf_by_request_id(session: Session, request_id: str) -> UserPDFHistory | None:
     return session.execute(
         select(UserPDFHistory).where(UserPDFHistory.request_id == request_id)
+    ).scalar_one_or_none()
+
+
+def check_pdf_exists(session: Session, request_id: str) -> UserPDFHistory | None:
+    return session.execute(
+        select(UserPDFHistory)
+        .options(defer(UserPDFHistory.file_data))
+        .where(UserPDFHistory.request_id == request_id)
     ).scalar_one_or_none()
 
 

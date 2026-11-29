@@ -3,7 +3,7 @@ import logging
 from fastapi import Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.crud.pdf_history import get_pdf_by_request_id, search_user_history
+from app.crud.pdf_history import get_pdf_by_request_id, search_user_history, check_pdf_exists
 from app.db.database import get_session
 from app.schemas.contracts import TourPdfResponce
 from app.schemas.internal import TourExtraData
@@ -14,6 +14,15 @@ log = logging.getLogger(__name__)
 class PDFService:
     def __init__(self, session: Session):
         self.session = session
+
+    def get_pdf_without_bytes(self, request_id: str):
+        pdf_metadata = check_pdf_exists(self.session, request_id)
+        if not pdf_metadata:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="PDF not found"
+            )
+        return pdf_metadata
 
     def download_pdf(self, request_id: str) -> bytes:
         """Get bytes from DB or raise 404."""

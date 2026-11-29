@@ -5,7 +5,7 @@ from collections.abc import AsyncIterator
 
 import redis.asyncio as aioredis
 
-from app.constants import CHANNEL
+from app.utils.constants import CHANNEL
 
 log = logging.getLogger(__name__)
 
@@ -29,4 +29,18 @@ class EventConsumer:
                 if payload.get("status") in ("ready", "failed"):
                     return
             await asyncio.sleep(time_sleep)
-        yield {"status": "failed", "reason": "timeout"}
+        if latest_payload and latest_payload.get("status") == "processing":
+            yield {
+                "status": "timeout",
+                "last_status": "processing",
+                "reason": "Превышено время ожидания, задача все еще выполняется"
+            }
+        else:
+            yield {
+                "status": "failed",
+                "reason": "Задача завершилась с ошибкой."
+            }
+
+    async def get_current_status(self, request_id: str) -> dict | None:
+        data = await self._client.get(CHANNEL.format(request_id=request_id))
+        return json.loads(data) if data else None

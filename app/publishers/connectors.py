@@ -7,7 +7,7 @@ import redis
 from celery import Celery
 from pydantic import BaseModel
 
-from app.constants import CHANNEL
+from app.utils.constants import CHANNEL
 
 logger = logging.getLogger(__name__)
 
