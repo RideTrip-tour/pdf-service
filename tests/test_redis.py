@@ -82,7 +82,7 @@ async def test_event_consumer_returns_none_on_timeout():
         results.append(item)
     assert len(results) == 1
     assert results[0]["status"] == "failed"
-    assert results[0]["reason"] == "Задача завершилась с ошибкой."
+    assert results[0]["reason"] == "The task failed with an error."
 
 
 def test_task_propagates_permanent_error(monkeypatch):
@@ -135,7 +135,7 @@ def test_generate_pdf_task_handles_soft_timeout(monkeypatch):
     assert result.failed() is True
     assert isinstance(result.result, SoftTimeLimitExceeded)
     mock_task_failed.assert_called_once_with(
-        "timeout-test-1", "Превышено время генерации. Попробуйте позже"
+        "timeout-test-1", "The timeout has been exceeded. Try again later."
     )
 
 
@@ -174,7 +174,7 @@ async def test_event_consumer_timeout_and_failed():
         results.append(item)
     assert len(results) == 1
     assert results[0]["status"] == "failed"
-    assert results[0]["reason"] == "Задача завершилась с ошибкой."
+    assert results[0]["reason"] == "The task failed with an error."
 
 
 def test_generate_pdf_task_skips_if_exists(monkeypatch):

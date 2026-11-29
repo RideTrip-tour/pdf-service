@@ -33,10 +33,10 @@ class EventConsumer:
             yield {
                 "status": "timeout",
                 "last_status": "processing",
-                "reason": "Превышено время ожидания, задача все еще выполняется",
+                "reason": "The timeout has been exceeded. The task is still in progress.",
             }
         else:
-            yield {"status": "failed", "reason": "Задача завершилась с ошибкой."}
+            yield {"status": "failed", "reason": "The task failed with an error."}
 
     async def get_current_status(self, request_id: str) -> dict | None:
         data = await self._client.get(CHANNEL.format(request_id=request_id))

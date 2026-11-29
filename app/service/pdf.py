@@ -20,12 +20,7 @@ class PDFService:
         self.session = session
 
     def get_pdf_without_bytes(self, request_id: str):
-        pdf_metadata = check_pdf_exists(self.session, request_id)
-        if not pdf_metadata:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND, detail="PDF not found"
-            )
-        return pdf_metadata
+        return check_pdf_exists(self.session, request_id)
 
     def download_pdf(self, request_id: str) -> bytes:
         """Get bytes from DB or raise 404."""

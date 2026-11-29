@@ -30,12 +30,12 @@ RETRYABLE_EXCEPTIONS = (
 def generate_pdf_task(self, request_data: dict):
     request = PdfRequest(**request_data)
     try:
-        event_publisher.task_processing(request.request_id, "Подготавливаем данные...")
-        event_publisher.task_processing(request.request_id, "Генерируем документ...")
+        event_publisher.task_processing(request.request_id, "Preparing data...")
+        event_publisher.task_processing(request.request_id, "Rendering the document...")
 
         result = handle_generate_pdf(request)
 
-        event_publisher.task_processing(request.request_id, "Заввершаем...")
+        event_publisher.task_processing(request.request_id, "Finalizing...")
         event_publisher.task_ready(
             request.request_id,
             DOWNLOAD_URL.format(
@@ -46,7 +46,7 @@ def generate_pdf_task(self, request_data: dict):
     except SoftTimeLimitExceeded:
         log.error("Task time out for %s", request.request_id)
         event_publisher.task_failed(
-            request.request_id, "Превышено время генерации. Попробуйте позже"
+            request.request_id, "The timeout has been exceeded. Try again later."
         )
         raise
 
@@ -60,7 +60,9 @@ def generate_pdf_task(self, request_data: dict):
             raise self.retry(countdown=2**self.request.retries)
 
         log.error("Max retries exceeded for %s", request.request_id)
-        event_publisher.task_failed(request.request_id, "Сервис временнно недоступен.")
+        event_publisher.task_failed(
+            request.request_id, "Service is currently unaviable."
+        )
         raise
 
     except PermanentError as exc:
@@ -70,5 +72,5 @@ def generate_pdf_task(self, request_data: dict):
 
     except Exception:
         log.exception("Unexpected error")
-        event_publisher.task_failed(request.request_id, "Внутренняя ошибка сервера")
+        event_publisher.task_failed(request.request_id, "Internal server error.")
         raise
