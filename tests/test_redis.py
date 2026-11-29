@@ -3,7 +3,8 @@ import uuid
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from celery.exceptions import SoftTimeLimitExceeded
+from celery.exceptions import Retry, SoftTimeLimitExceeded
+from sqlalchemy.exc import OperationalError
 
 from app.broker.tasks import generate_pdf_task
 from app.publishers.event_consumer import EventConsumer
@@ -81,26 +82,21 @@ async def test_event_consumer_returns_none_on_timeout():
         results.append(item)
     assert len(results) == 1
     assert results[0]["status"] == "failed"
-    assert results[0]["reason"] == "timeout"
+    assert results[0]["reason"] == "Задача завершилась с ошибкой."
 
 
 def test_task_propagates_permanent_error(monkeypatch):
-    # 1. Мокаем бизнес-логику, чтобы она кидала ошибку
     monkeypatch.setattr(
         "app.broker.tasks.handle_generate_pdf",
         MagicMock(
             side_effect=PermanentError("Bad data", client_message="Ошибка данных")
         ),
     )
-
-    # 2. Мокаем EventPublisher, чтобы не лезть в реальный Redis
     mock_task_failed = MagicMock()
     monkeypatch.setattr(
         "app.broker.tasks.event_publisher.task_failed", mock_task_failed
     )
     monkeypatch.setattr("app.broker.tasks.event_publisher.task_processing", MagicMock())
-
-    # 3. Запускаем таску (используем .apply, чтобы поймать статус FAILURE)
     result = generate_pdf_task.apply(
         args=[
             {
@@ -110,17 +106,12 @@ def test_task_propagates_permanent_error(monkeypatch):
             }
         ]
     )
-
-    # 4. Проверяем, что ошибка НЕ проглочена
     assert result.failed() is True
     assert isinstance(result.result, PermanentError)
-
-    # 5. Проверяем, что клиенту ушел статус failed
     mock_task_failed.assert_called_once_with("test-err-1", "Ошибка данных")
 
 
 def test_generate_pdf_task_has_time_limits():
-    # Проверяем, что в декораторе заданы лимиты
     assert generate_pdf_task.time_limit == 30
     assert generate_pdf_task.soft_time_limit == 25
 
@@ -131,37 +122,26 @@ def test_generate_pdf_task_handles_soft_timeout(monkeypatch):
         "user_id": 1,
         "payload": {"route": {"from_place": "A", "to_place": "B"}},
     }
-
-    # 1. Мокаем бизнес-логику, чтобы она кинула таймаут
     monkeypatch.setattr(
         "app.broker.tasks.handle_generate_pdf",
         MagicMock(side_effect=SoftTimeLimitExceeded()),
     )
-
-    # 2. Мокаем публикацию в Redis (чтобы проверить, что клиенту ушел failed)
     mock_task_failed = MagicMock()
     monkeypatch.setattr(
         "app.broker.tasks.event_publisher.task_failed", mock_task_failed
     )
     monkeypatch.setattr("app.broker.tasks.event_publisher.task_processing", MagicMock())
-
-    # 3. Запускаем таску
     result = generate_pdf_task.apply(args=[request_data])
-
-    # 4. Проверяем, что таска упала
     assert result.failed() is True
     assert isinstance(result.result, SoftTimeLimitExceeded)
-
-    # 5. Проверяем, что клиенту ушло понятное сообщение
     mock_task_failed.assert_called_once_with(
-        "timeout-test-1", "Превышено время генерации. Попробуйте позже."
+        "timeout-test-1", "Превышено время генерации. Попробуйте позже"
     )
 
 
 @pytest.mark.asyncio
 async def test_event_consumer_timeout_but_still_processing():
     mock_redis = AsyncMock()
-    # Всегда возвращаем статус processing
     mock_redis.get.return_value = json.dumps(
         {"status": "processing", "message": "Rendering..."}
     )
@@ -169,23 +149,20 @@ async def test_event_consumer_timeout_but_still_processing():
     consumer = EventConsumer(client=mock_redis)
 
     results = []
-    # max_attempts=3, time_sleep=0.01 (быстро для теста)
     async for item in consumer.wait_for_result(
         "test-id", max_attempts=3, time_sleep=0.01
     ):
         results.append(item)
 
-    # Должны получить два processing (первый и последний) и один timeout
     assert len(results) == 2
     assert results[0]["status"] == "processing"
     assert results[-1]["status"] == "timeout"
-    assert results[-1]["last_known_status"] == "processing"  # Проверяем флаг!
+    assert results[-1]["last_status"] == "processing"
 
 
 @pytest.mark.asyncio
 async def test_event_consumer_timeout_and_failed():
     mock_redis = AsyncMock()
-    # Всегда пусто (воркер даже не начал)
     mock_redis.get.return_value = None
 
     consumer = EventConsumer(client=mock_redis)
@@ -195,11 +172,78 @@ async def test_event_consumer_timeout_and_failed():
         "test-id", max_attempts=3, time_sleep=0.01
     ):
         results.append(item)
-
-    # Должны получить только timeout с failed
     assert len(results) == 1
     assert results[0]["status"] == "failed"
-    assert (
-        results[0]["reason"]
-        == "Задача не была запущена или завершилась с ошибкой без уведомления."
+    assert results[0]["reason"] == "Задача завершилась с ошибкой."
+
+
+def test_generate_pdf_task_skips_if_exists(monkeypatch):
+    request_data = {"request_id": "existing-1", "user_id": 1, "payload": {"route": {}}}
+
+    monkeypatch.setattr(
+        "app.broker.tasks.handle_generate_pdf",
+        MagicMock(return_value={"status": "completed"}),
     )
+    mock_task_ready = MagicMock()
+    monkeypatch.setattr("app.broker.tasks.event_publisher.task_ready", mock_task_ready)
+    monkeypatch.setattr("app.broker.tasks.event_publisher.task_processing", MagicMock())
+
+    generate_pdf_task(request_data)
+
+    mock_task_ready.assert_called_once()
+
+
+def test_generate_pdf_task_survives_redis_down(monkeypatch, caplog):
+    request_data = {
+        "request_id": "redis-down-1",
+        "user_id": 1,
+        "payload": {"route": {}},
+    }
+
+    monkeypatch.setattr(
+        "app.broker.tasks.handle_generate_pdf",
+        MagicMock(return_value={"status": "completed"}),
+    )
+
+    monkeypatch.setattr(
+        "app.publishers.event_publisher._connector.publish_event",
+        MagicMock(side_effect=ConnectionError("Redis down")),
+    )
+    result = generate_pdf_task.apply(args=[request_data])
+    assert result.successful() is True
+    assert "Failed to publish" in caplog.text
+
+
+def test_generate_pdf_task_retries_on_transient_error(monkeypatch):
+    request_data = {"request_id": "retry-1", "user_id": 1, "payload": {"route": {}}}
+    monkeypatch.setattr(
+        "app.broker.tasks.handle_generate_pdf",
+        MagicMock(
+            side_effect=OperationalError("DB down", params=None, orig=Exception())
+        ),
+    )
+    monkeypatch.setattr("app.broker.tasks.event_publisher.task_processing", MagicMock())
+    monkeypatch.setattr("app.broker.tasks.event_publisher.task_failed", MagicMock())
+    with pytest.raises(Retry):
+        generate_pdf_task.apply(args=[request_data], throw=True)
+
+
+@pytest.mark.asyncio
+async def test_event_consumer_yields_changing_messages():
+    mock_redis = AsyncMock()
+    mock_redis.get.side_effect = [
+        json.dumps({"status": "processing", "message": "Шаг 1"}),
+        json.dumps({"status": "processing", "message": "Шаг 2"}),
+        json.dumps({"status": "ready", "url": "/link"}),
+    ]
+
+    consumer = EventConsumer(client=mock_redis)
+    results = []
+    async for item in consumer.wait_for_result(
+        "test-id", max_attempts=5, time_sleep=0.01
+    ):
+        results.append(item)
+    assert len(results) == 3
+    assert results[0]["message"] == "Шаг 1"
+    assert results[1]["message"] == "Шаг 2"
+    assert results[2]["status"] == "ready"

@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 from sqlalchemy.dialects import postgresql
 
+from app.broker.handlers import handle_generate_pdf
 from app.crud.pdf_history import (
     get_pdf_by_request_id,
     save_pdf_history,
@@ -470,3 +471,45 @@ def test_history_available_for_user():
     assert response.status_code == 200
     assert len(response.json()) == 1
     assert response.json()[0]["request_id"] == "1"
+
+
+def test_handle_generate_pdf_skips_if_exists(monkeypatch):
+    request = PdfRequest(request_id="test-123", payload={"route": {"from_place": "A"}})
+    mock_db = MagicMock()
+    monkeypatch.setattr(
+        "app.broker.handlers.SessionLocal",
+        MagicMock(
+            return_value=MagicMock(
+                __enter__=lambda self: mock_db, __exit__=lambda *args: None
+            )
+        ),
+    )
+    monkeypatch.setattr(
+        "app.broker.handlers.check_pdf_exists", MagicMock(return_value=True)
+    )
+    mock_process = MagicMock()
+    monkeypatch.setattr("app.broker.handlers.process_message", mock_process)
+    result = handle_generate_pdf(request)
+    assert result == {"status": "completed", "request_id": "test-123"}
+    mock_process.assert_not_called()
+
+
+def test_handle_generate_pdf_generates_if_not_exists(monkeypatch):
+    request = PdfRequest(request_id="test-456", payload={"route": {"from_place": "A"}})
+    mock_db = MagicMock()
+    monkeypatch.setattr(
+        "app.broker.handlers.SessionLocal",
+        MagicMock(
+            return_value=MagicMock(
+                __enter__=lambda self: mock_db, __exit__=lambda *args: None
+            )
+        ),
+    )
+    monkeypatch.setattr(
+        "app.broker.handlers.check_pdf_exists", MagicMock(return_value=None)
+    )
+    mock_process = MagicMock()
+    monkeypatch.setattr("app.broker.handlers.process_message", mock_process)
+    result = handle_generate_pdf(request)
+    assert result == {"status": "completed", "request_id": "test-456"}
+    mock_process.assert_called_once_with(mock_db, request)
