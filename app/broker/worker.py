@@ -1,6 +1,7 @@
 import logging
 
 from celery import Celery
+from celery.signals import worker_process_shutdown
 from kombu import Exchange, Queue
 
 from config import settings
@@ -9,7 +10,7 @@ logging.getLogger("weasyprint").setLevel(logging.WARNING)
 logging.getLogger("fontTools").setLevel(logging.WARNING)
 logging.getLogger("fontTools.subset").setLevel(logging.WARNING)
 logging.getLogger("ForkPoolWorker-4").setLevel(logging.WARNING)
-
+log = logging.getLogger(__name__)
 
 celery_app = Celery(
     "pdf_service_worker",
@@ -35,3 +36,11 @@ celery_app.conf.update(
     broker_connection_retry_on_startup=True,
     broker_transport_options={"visibility_timeout": 600},
 )
+
+
+@worker_process_shutdown.connect
+def shutdown_handler(**kwargs):
+    from app.publishers.redis_client import close_redis
+
+    log.info("Celery worker is shutting down, closing Redis connections...")
+    close_redis()
