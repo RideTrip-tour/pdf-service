@@ -3,6 +3,7 @@ import logging
 from app.crud.pdf_history import check_pdf_exists
 from app.db.database import SessionLocal
 from app.schemas.contracts import PdfRequest
+from app.schemas.enum import TaskStatus
 from app.service.save import process_message
 
 log = logging.getLogger(__name__)
@@ -16,11 +17,11 @@ def handle_generate_pdf(request: PdfRequest) -> dict:
                 "PDF with request_id: %s already exists, skipping",
                 request.request_id,
             )
-            return {"status": "completed", "request_id": request.request_id}
+            return {"status": TaskStatus.READY, "request_id": request.request_id}
         else:
             process_message(db, request)
             log.info(
                 "Successfuly saved message with request_id: %s",
                 request.request_id,
             )
-            return {"status": "completed", "request_id": request.request_id}
+            return {"status": TaskStatus.READY, "request_id": request.request_id}

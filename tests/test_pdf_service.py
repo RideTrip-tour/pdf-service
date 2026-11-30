@@ -490,7 +490,7 @@ def test_handle_generate_pdf_skips_if_exists(monkeypatch):
     mock_process = MagicMock()
     monkeypatch.setattr("app.broker.handlers.process_message", mock_process)
     result = handle_generate_pdf(request)
-    assert result == {"status": "completed", "request_id": "test-123"}
+    assert result == {"status": "ready", "request_id": "test-123"}
     mock_process.assert_not_called()
 
 
@@ -511,5 +511,5 @@ def test_handle_generate_pdf_generates_if_not_exists(monkeypatch):
     mock_process = MagicMock()
     monkeypatch.setattr("app.broker.handlers.process_message", mock_process)
     result = handle_generate_pdf(request)
-    assert result == {"status": "completed", "request_id": "test-456"}
+    assert result == {"status": "ready", "request_id": "test-456"}
     mock_process.assert_called_once_with(mock_db, request)

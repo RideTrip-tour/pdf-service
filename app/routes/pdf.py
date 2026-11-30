@@ -7,6 +7,7 @@ from fastapi.responses import StreamingResponse
 from app.publishers import task_publisher
 from app.routes.dependencies import AnonymDep, PDFServiceDep, UserDep
 from app.schemas.contracts import PdfRequest
+from app.schemas.enum import TaskStatus
 from app.utils.constants import DOWNLOAD_URL
 from config import settings
 
@@ -23,7 +24,7 @@ async def generate_pdf(
     result = await task_publisher.generate_tour_pdf(request.model_dump(mode="json"))
     return {
         "request_id": result.request_id,
-        "status": "pending",
+        "status": TaskStatus.PENDING,
     }
 
 
@@ -33,15 +34,15 @@ async def get_status(service: PDFServiceDep, request_id: str, request: Request):
 
     pdf_from_db = service.get_pdf_without_bytes(request_id)
     if pdf_from_db:
-        return {"request_id": request_id, "status": "SUCCESS", "url": url}
+        return {"request_id": request_id, "status": TaskStatus.READY, "url": url}
 
     consumer = request.app.state.event_consumer
     redis_status = await consumer.get_current_status(request_id)
     if redis_status:
-        if redis_status.get("status") == "ready":
+        if redis_status.get("status") == TaskStatus.READY:
             return {
                 "request_id": request_id,
-                "status": "SUCCESS",
+                "status": TaskStatus.READY,
                 "url": redis_status.get("url", url),
             }
         return {
@@ -51,7 +52,7 @@ async def get_status(service: PDFServiceDep, request_id: str, request: Request):
         }
     return {
         "request_id": request_id,
-        "status": "pending",
+        "status": TaskStatus.PENDING,
         "message": "Задача в очереди или не найдена",
     }
 

@@ -23,6 +23,7 @@ async def lifespan(app: FastAPI):
     async_redis_client = aioredis.from_url(settings.redis_url, decode_responses=False)
     app.state.event_consumer = EventConsumer(client=async_redis_client)
     yield
+    logger.info("Closing async redis client...")
     await async_redis_client.close()
     await async_redis_client.connection_pool.disconnect()
     logger.info("pdf-service is shutting down")
