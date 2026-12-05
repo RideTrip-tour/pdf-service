@@ -9,7 +9,7 @@ from app.service.save import process_message, process_notice_message
 log = logging.getLogger(__name__)
 
 
-def handle_generate_pdf(request: TourPdfRequest | NoticePdfRequest) -> dict:
+def handle_generate_pdf(request: NoticePdfRequest | TourPdfRequest) -> dict:
     if isinstance(request, NoticePdfRequest):
         process_notice_message(request)
         log.info("Successfully cached notice with request_id: %s", request.request_id)

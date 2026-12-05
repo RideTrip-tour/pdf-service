@@ -53,9 +53,7 @@ def test_tour_task_publisher_adds_document_type():
     connector.publish.assert_awaited_once_with(
         queue="pdf",
         task_name="generate_tour_pdf",
-        kwargs={
-            "request_data": {"request_id": "tour-1", "document_type": "tour"}
-        },
+        kwargs={"request_data": {"request_id": "tour-1", "document_type": "tour"}},
     )
 
 

@@ -28,9 +28,8 @@ RETRYABLE_EXCEPTIONS = (
 @celery_app.task(
     bind=True, max_retries=3, name=TASK_NAME, soft_time_limit=25, time_limit=30
 )
-def generate_pdf_task(
-    self: Any, request_data: dict
-) -> dict:
+def generate_pdf_task(self: Any, request_data: dict) -> dict:
+    request: NoticePdfRequest | TourPdfRequest
     if request_data.get("document_type") == "notice":
         request = NoticePdfRequest.model_validate(request_data)
     else:

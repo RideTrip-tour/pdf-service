@@ -17,15 +17,8 @@ from app.crud.pdf_history import (
 from app.dependencies.auth import get_current_user_id, get_optional_user_id
 from app.publishers.connectors import PublishResult
 from app.routes.pdf import router
-from app.schemas.tour import (
-    Accommodation,
-    Dates,
-    Route,
-    TourPdfPayload,
-    Travelers,
-    TourPdfPayload
-)
 from app.schemas.common import TourPdfRequest
+from app.schemas.tour import Accommodation, Dates, Route, TourPdfPayload, Travelers
 from app.service.pdf import PDFService, get_pdf_service
 from app.service.renderer import render_tour_pdf
 from app.service.sanitize import sanitize_payload, sanitize_string
@@ -475,7 +468,9 @@ def test_history_available_for_user():
 
 
 def test_handle_generate_pdf_skips_if_exists(monkeypatch):
-    request = TourPdfRequest(request_id="test-123", payload={"route": {"from_place": "A"}})
+    request = TourPdfRequest(
+        request_id="test-123", payload={"route": {"from_place": "A"}}
+    )
     mock_db = MagicMock()
     monkeypatch.setattr(
         "app.broker.handlers.SessionLocal",
@@ -496,7 +491,9 @@ def test_handle_generate_pdf_skips_if_exists(monkeypatch):
 
 
 def test_handle_generate_pdf_generates_if_not_exists(monkeypatch):
-    request = TourPdfRequest(request_id="test-456", payload={"route": {"from_place": "A"}})
+    request = TourPdfRequest(
+        request_id="test-456", payload={"route": {"from_place": "A"}}
+    )
     mock_db = MagicMock()
     monkeypatch.setattr(
         "app.broker.handlers.SessionLocal",

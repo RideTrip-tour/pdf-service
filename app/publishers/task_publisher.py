@@ -1,5 +1,3 @@
-from typing import Any
-
 from app.publishers.connectors import BaseConnector, PublishResult
 from app.schemas.common import NoticePdfRequest, TourPdfRequest
 from app.utils.constants import TASK_NAME

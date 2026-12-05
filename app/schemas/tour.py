@@ -103,4 +103,3 @@ class TourPdfResponce(BaseModel):
     dates: dict | None = None
     activity: list[str] | None = None
     created_at: datetime
-

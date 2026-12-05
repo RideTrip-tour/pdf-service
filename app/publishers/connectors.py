@@ -1,5 +1,4 @@
 import asyncio
-import base64
 import json
 import logging
 from typing import Protocol
@@ -8,7 +7,7 @@ import redis
 from celery import Celery
 from pydantic import BaseModel
 
-from app.utils.constants import TOUR_CHANNEL, NOTICE_CHANNEL, PDF_CACHE_TTL
+from app.utils.constants import NOTICE_CHANNEL, TOUR_CHANNEL
 
 logger = logging.getLogger(__name__)
 
@@ -72,16 +71,14 @@ class RedisEventConnector:
     def __init__(self, client: redis.Redis):
         self._client = client
 
-    def publish_event(
-        self, request_id: str, payload: dict, ttl: int = 3600
-    ):
+    def publish_event(self, request_id: str, payload: dict, ttl: int = 3600):
         self._client.set(
-            TOUR_CHANNEL.format(request_id=request_id), json.dumps(payload).encode("utf-8"), ex=ttl
+            TOUR_CHANNEL.format(request_id=request_id),
+            json.dumps(payload).encode("utf-8"),
+            ex=ttl,
         )
 
-    def publish_file(
-        self, request_id: str, pdf_bytes: bytes, ttl: int = 3600
-    ):
+    def publish_file(self, request_id: str, pdf_bytes: bytes, ttl: int = 3600):
         self._client.set(
             NOTICE_CHANNEL.format(request_id=request_id), pdf_bytes, ex=ttl
         )

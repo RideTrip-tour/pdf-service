@@ -6,7 +6,7 @@ from collections.abc import AsyncIterator
 import redis.asyncio as aioredis
 
 from app.schemas.enum import TaskStatus
-from app.utils.constants import TOUR_CHANNEL, NOTICE_CHANNEL
+from app.utils.constants import NOTICE_CHANNEL, TOUR_CHANNEL
 
 log = logging.getLogger(__name__)
 

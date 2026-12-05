@@ -1,12 +1,11 @@
 import json
 import logging
-from typing import Any
 
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import StreamingResponse
 from redis.exceptions import RedisError
 
-from app.publishers import event_publisher, task_publisher
+from app.publishers import task_publisher
 from app.routes.dependencies import AnonymDep, PDFServiceDep, UserDep
 from app.schemas.common import NoticePdfRequest, TourPdfRequest
 from app.schemas.enum import TaskStatus
@@ -40,9 +39,7 @@ async def generate_notice(request: NoticePdfRequest):
 
 
 @router.get("/status_pdf/{request_id}")
-async def get_status(
-    service: PDFServiceDep, request_id: str, request: Request
-):
+async def get_status(service: PDFServiceDep, request_id: str, request: Request):
     url = DOWNLOAD_URL.format(url_prefix=settings.url_prefix, request_id=request_id)
 
     pdf_from_db = service.get_pdf_without_bytes(request_id)
