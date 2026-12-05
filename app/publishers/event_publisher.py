@@ -35,3 +35,12 @@ class EventPublisher:
                 "reason": reason,
             },
         )
+
+    @safe_publish
+    def task_ready_with_file(self, request_id: str, pdf_bytes: bytes):
+        self._connector.publish_file(
+            request_id=request_id, pdf_bytes=pdf_bytes
+        )
+
+    def get_notice_pdf(self, request_id: str):
+        return self._connector.get_notice_pdf(request_id)

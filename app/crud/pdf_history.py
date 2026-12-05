@@ -5,7 +5,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, defer
 
 from app.db.models import UserPDFHistory
-from app.schemas.contracts import PdfRequest
+from app.schemas.common import TourPdfRequest
 from app.schemas.internal import TourExtraData
 
 
@@ -57,7 +57,7 @@ def search_user_history(
     return list(session.execute(query).scalars().all())
 
 
-def save_pdf_history(db: Session, request: PdfRequest, pdf_bytes: bytes) -> None:
+def save_pdf_history(db: Session, request: TourPdfRequest, pdf_bytes: bytes) -> None:
     """Сохраняет сгенерированный PDF и метаданные в историю."""
     extra_data = TourExtraData(
         route=request.payload.route.model_dump() if request.payload.route else None,

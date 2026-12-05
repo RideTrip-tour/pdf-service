@@ -1,12 +1,14 @@
 import json
 import logging
+from typing import Any
 
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import StreamingResponse
+from redis.exceptions import RedisError
 
-from app.publishers import task_publisher
+from app.publishers import event_publisher, task_publisher
 from app.routes.dependencies import AnonymDep, PDFServiceDep, UserDep
-from app.schemas.contracts import PdfRequest
+from app.schemas.common import NoticePdfRequest, TourPdfRequest
 from app.schemas.enum import TaskStatus
 from app.utils.constants import DOWNLOAD_URL
 from config import settings
@@ -17,11 +19,20 @@ log = logging.getLogger(__name__)
 
 @router.post("/generate_tour", status_code=202)
 async def generate_pdf(
-    request: PdfRequest,
+    request: TourPdfRequest,
     user_id: AnonymDep,
 ):
     request.user_id = user_id
-    result = await task_publisher.generate_tour_pdf(request.model_dump(mode="json"))
+    result = await task_publisher.generate_tour_pdf(request)
+    return {
+        "request_id": result.request_id,
+        "status": TaskStatus.PENDING,
+    }
+
+
+@router.post("/generate_notice", status_code=202)
+async def generate_notice(request: NoticePdfRequest):
+    result = await task_publisher.generate_notice_pdf(request)
     return {
         "request_id": result.request_id,
         "status": TaskStatus.PENDING,
@@ -29,7 +40,9 @@ async def generate_pdf(
 
 
 @router.get("/status_pdf/{request_id}")
-async def get_status(service: PDFServiceDep, request_id: str, request: Request):
+async def get_status(
+    service: PDFServiceDep, request_id: str, request: Request
+):
     url = DOWNLOAD_URL.format(url_prefix=settings.url_prefix, request_id=request_id)
 
     pdf_from_db = service.get_pdf_without_bytes(request_id)
@@ -82,14 +95,23 @@ async def pdf_events(request_id: str, request: Request):
 
 
 @router.get("/download/{request_id}")
-def download_pdf(service: PDFServiceDep, request_id: str):
-    file_bytes = service.download_pdf(request_id)
+async def download_pdf(service: PDFServiceDep, request_id: str, request: Request):
+    consumer = request.app.state.event_consumer
+    try:
+        file_bytes = await consumer.get_notice_pdf(request_id)
+    except RedisError:
+        log.warning("Redis unavailable while looking up notice %s", request_id)
+        file_bytes = None  # remove
+
+    if file_bytes is not None:
+        filename = f"notice_{request_id}.pdf"
+    else:
+        file_bytes = service.download_pdf(request_id)
+        filename = f"tour_{request_id}.pdf"
     return Response(
         content=file_bytes,
         media_type="application/pdf",
-        headers={
-            "Content-Disposition": f'attachment; filename="tour_{request_id}.pdf"'
-        },
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
 

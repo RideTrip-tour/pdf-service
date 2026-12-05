@@ -6,7 +6,7 @@ from config import settings
 
 log = logging.getLogger(__name__)
 
-sync_redis_client = redis.from_url(settings.redis_url, decode_responses=True)
+sync_redis_client = redis.from_url(settings.redis_url, decode_responses=False)
 
 
 def close_redis():

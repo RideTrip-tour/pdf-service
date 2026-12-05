@@ -104,9 +104,3 @@ class TourPdfResponce(BaseModel):
     activity: list[str] | None = None
     created_at: datetime
 
-
-class PdfRequest(BaseModel):
-    request_id: str
-    template_id: str = "tour"
-    user_id: int | None = None
-    payload: TourPdfPayload

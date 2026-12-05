@@ -1,6 +1,7 @@
 from justhtml import JustHTML
 
-from app.schemas.contracts import TourPdfPayload
+from app.schemas.notice import NoticePdfPayload
+from app.schemas.tour import TourPdfPayload
 
 
 def sanitize_string(text: str | None) -> str | None:
@@ -11,7 +12,12 @@ def sanitize_string(text: str | None) -> str | None:
     return doc.to_html(pretty=False)
 
 
-def sanitize_payload(payload: TourPdfPayload):
+def sanitize_payload(
+    payload: TourPdfPayload | NoticePdfPayload,
+) -> TourPdfPayload | NoticePdfPayload:
+    if isinstance(payload, NoticePdfPayload):
+        return payload
+
     if payload.route:
         payload.route.from_place = sanitize_string(payload.route.from_place)
         payload.route.to_place = sanitize_string(payload.route.to_place)
