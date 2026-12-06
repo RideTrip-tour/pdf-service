@@ -3,7 +3,6 @@ import logging
 
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import StreamingResponse
-from redis.exceptions import RedisError
 
 from app.publishers import task_publisher
 from app.routes.dependencies import AnonymDep, PDFServiceDep, UserDep
@@ -94,11 +93,7 @@ async def pdf_events(request_id: str, request: Request):
 @router.get("/download/{request_id}")
 async def download_pdf(service: PDFServiceDep, request_id: str, request: Request):
     consumer = request.app.state.event_consumer
-    try:
-        file_bytes = await consumer.get_notice_pdf(request_id)
-    except RedisError:
-        log.warning("Redis unavailable while looking up notice %s", request_id)
-        file_bytes = None
+    file_bytes = await consumer.get_notice_pdf(request_id)
 
     if file_bytes is not None:
         filename = f"notice_{request_id}.pdf"

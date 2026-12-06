@@ -12,11 +12,23 @@ from app.service.renderer import render_notice_pdf, render_tour_pdf
 from app.service.sanitize import sanitize_payload
 from app.utils.exceptions import PermanentError
 
+RENDERERS: dict[type[Any], Callable[[Any], bytes]] = {
+    TourPdfPayload: render_tour_pdf,
+    NoticePdfPayload: render_notice_pdf,
+}
 
-def _render_payload(
+
+def render_pdf(
     payload: TourPdfPayload | NoticePdfPayload,
-    renderer: Callable[[Any], bytes],
 ) -> bytes:
+    payload_type = type(payload)
+    renderer = RENDERERS.get(payload_type)
+    if not renderer:
+        raise PermanentError(
+            message=f"Renderer type ({payload_type.__name__}) not found.",
+            client_message="Unsupported document type.",
+        )
+
     clean_payload = sanitize_payload(payload)
     try:
         return renderer(clean_payload)
@@ -29,7 +41,7 @@ def _render_payload(
 
 def process_message(db: Session, request: TourPdfRequest) -> bool:
     """Очищает данные, генерирует PDF тура и сохраняет его в БД."""
-    pdf_bytes = _render_payload(request.payload, render_tour_pdf)
+    pdf_bytes = render_pdf(request.payload)
     save_pdf_history(db, request, pdf_bytes)
     return True
 
@@ -39,6 +51,6 @@ def process_notice_message(request: NoticePdfRequest) -> bool:
     if event_publisher.get_notice_pdf(request.request_id) is not None:
         return True
 
-    pdf_bytes = _render_payload(request.payload, render_notice_pdf)
+    pdf_bytes = render_pdf(request.payload)
     event_publisher.task_ready_with_file(request.request_id, pdf_bytes)
     return True

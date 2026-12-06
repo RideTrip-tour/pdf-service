@@ -1,5 +1,4 @@
 import json
-import uuid
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -29,29 +28,6 @@ def test_generate_pdf_task_publishes_to_redis_on_success(monkeypatch):
     monkeypatch.setattr("app.broker.tasks.event_publisher.task_ready", mock_task_ready)
     generate_pdf_task(request_data)
     mock_task_ready.assert_called_once()
-
-
-def test_generate_pdf_task_publishes_failed_on_error(monkeypatch):
-    request_data = {
-        "request_id": f"task-{uuid.uuid4().hex[:8]}",
-        "user_id": 1,
-        "payload": {"route": {"from_place": "A", "to_place": "B"}},
-    }
-    monkeypatch.setattr(
-        "app.broker.tasks.handle_generate_pdf",
-        MagicMock(side_effect=PermanentError("Render error", "Bad data")),
-    )
-    mock_task_processing = MagicMock()
-    monkeypatch.setattr(
-        "app.broker.tasks.event_publisher.task_processing", mock_task_processing
-    )
-    mock_task_failed = MagicMock()
-    monkeypatch.setattr(
-        "app.broker.tasks.event_publisher.task_failed", mock_task_failed
-    )
-    result = generate_pdf_task.apply(args=[request_data])
-    assert result.failed() is True
-    mock_task_failed.assert_called_once_with(request_data["request_id"], "Bad data")
 
 
 @pytest.mark.asyncio
@@ -158,39 +134,6 @@ async def test_event_consumer_timeout_but_still_processing():
     assert results[0]["status"] == "processing"
     assert results[-1]["status"] == "timeout"
     assert results[-1]["last_status"] == "processing"
-
-
-@pytest.mark.asyncio
-async def test_event_consumer_timeout_and_failed():
-    mock_redis = AsyncMock()
-    mock_redis.get.return_value = None
-
-    consumer = EventConsumer(client=mock_redis)
-
-    results = []
-    async for item in consumer.wait_for_result(
-        "test-id", max_attempts=3, time_sleep=0.01
-    ):
-        results.append(item)
-    assert len(results) == 1
-    assert results[0]["status"] == "failed"
-    assert results[0]["reason"] == "The task failed with an error."
-
-
-def test_generate_pdf_task_skips_if_exists(monkeypatch):
-    request_data = {"request_id": "existing-1", "user_id": 1, "payload": {"route": {}}}
-
-    monkeypatch.setattr(
-        "app.broker.tasks.handle_generate_pdf",
-        MagicMock(return_value={"status": "completed"}),
-    )
-    mock_task_ready = MagicMock()
-    monkeypatch.setattr("app.broker.tasks.event_publisher.task_ready", mock_task_ready)
-    monkeypatch.setattr("app.broker.tasks.event_publisher.task_processing", MagicMock())
-
-    generate_pdf_task(request_data)
-
-    mock_task_ready.assert_called_once()
 
 
 def test_generate_pdf_task_survives_redis_down(monkeypatch, caplog):

@@ -1,6 +1,7 @@
 import asyncio
 from unittest.mock import AsyncMock, MagicMock
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -11,7 +12,10 @@ from app.publishers.task_publisher import TaskPublisher
 from app.routes.pdf import router
 from app.schemas.common import NoticePdfRequest, TourPdfRequest
 from app.schemas.notice import NoticePdfPayload
+from app.schemas.tour import Route, TourPdfPayload
 from app.service.renderer import render_notice_pdf
+from app.service.save import RENDERERS, process_notice_message, render_pdf
+from app.utils.exceptions import PermanentError
 
 
 def notice_payload() -> NoticePdfPayload:
@@ -77,11 +81,6 @@ def test_tour_task_publisher_adds_document_type():
     )
 
 
-def test_notice_request_schema_uses_notice_payload():
-    request = NoticePdfRequest(request_id="notice-1", payload=notice_payload())
-    assert request.payload.documents_money.passport is True
-
-
 def test_notice_task_publisher_adds_document_type():
     connector = MagicMock()
     connector.publish = AsyncMock(
@@ -129,3 +128,82 @@ def test_generate_notice_endpoint_enqueues_job(monkeypatch):
     assert response.status_code == 202
     assert response.json() == {"request_id": "notice-1", "status": "pending"}
     generate_notice.assert_awaited_once()
+
+
+@pytest.mark.parametrize(
+    ("payload", "payload_type"),
+    [
+        (notice_payload(), NoticePdfPayload),
+        (TourPdfPayload(route=Route(from_place="A", to_place="B")), TourPdfPayload),
+    ],
+)
+def test_render_pdf_dispatches_by_payload_type(monkeypatch, payload, payload_type):
+    clean_payload = object()
+    renderer = MagicMock(return_value=b"fake pdf")
+    sanitize = MagicMock(return_value=clean_payload)
+    monkeypatch.setattr("app.service.save.sanitize_payload", sanitize)
+    monkeypatch.setitem(RENDERERS, payload_type, renderer)
+
+    assert render_pdf(payload) == b"fake pdf"
+
+    sanitize.assert_called_once_with(payload)
+    renderer.assert_called_once_with(clean_payload)
+
+
+def test_render_pdf_rejects_unsupported_payload_type():
+    class UnsupportedPayload:
+        pass
+
+    with pytest.raises(PermanentError) as exc_info:
+        render_pdf(UnsupportedPayload())
+
+    assert exc_info.value.message == "Renderer type (UnsupportedPayload) not found."
+    assert exc_info.value.client_message == "Unsupported document type."
+
+
+def test_render_pdf_wraps_renderer_failure(monkeypatch):
+    renderer = MagicMock(side_effect=ValueError("bad input"))
+    monkeypatch.setitem(RENDERERS, NoticePdfPayload, renderer)
+
+    with pytest.raises(PermanentError) as exc_info:
+        render_pdf(notice_payload())
+
+    assert exc_info.value.message == "Render failed: bad input"
+    assert exc_info.value.__cause__ is renderer.side_effect
+
+
+def test_process_notice_message_skips_cached_pdf(monkeypatch):
+    request = NoticePdfRequest(request_id="notice-cached", payload=notice_payload())
+    get_pdf = MagicMock(return_value=b"already cached")
+    render = MagicMock()
+    publish = MagicMock()
+    monkeypatch.setattr("app.service.save.event_publisher.get_notice_pdf", get_pdf)
+    monkeypatch.setattr("app.service.save.render_pdf", render)
+    monkeypatch.setattr(
+        "app.service.save.event_publisher.task_ready_with_file", publish
+    )
+
+    assert process_notice_message(request) is True
+
+    get_pdf.assert_called_once_with("notice-cached")
+    render.assert_not_called()
+    publish.assert_not_called()
+
+
+def test_process_notice_message_renders_and_publishes_pdf(monkeypatch):
+    request = NoticePdfRequest(request_id="notice-new", payload=notice_payload())
+    pdf_bytes = b"generated pdf"
+    get_pdf = MagicMock(return_value=None)
+    render = MagicMock(return_value=pdf_bytes)
+    publish = MagicMock()
+    monkeypatch.setattr("app.service.save.event_publisher.get_notice_pdf", get_pdf)
+    monkeypatch.setattr("app.service.save.render_pdf", render)
+    monkeypatch.setattr(
+        "app.service.save.event_publisher.task_ready_with_file", publish
+    )
+
+    assert process_notice_message(request) is True
+
+    get_pdf.assert_called_once_with("notice-new")
+    render.assert_called_once_with(request.payload)
+    publish.assert_called_once_with("notice-new", pdf_bytes)

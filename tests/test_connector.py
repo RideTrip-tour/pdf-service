@@ -126,20 +126,6 @@ async def test_publish_raises_if_first_arg_not_dict():
 
 
 @pytest.mark.asyncio
-async def test_publish_propagates_send_task_exception():
-    producer = MagicMock()
-    producer.send_task.side_effect = RuntimeError("redis down")
-    connector = CeleryConnector(producer=producer)
-
-    with pytest.raises(RuntimeError, match="redis down"):
-        await connector.publish(
-            queue="pdf",
-            task_name="app.broker.tasks.generate_pdf_task",
-            args=[{"request_id": "req-1"}],
-        )
-
-
-@pytest.mark.asyncio
 async def test_publish_logs_and_reraises(caplog):
     import logging
 

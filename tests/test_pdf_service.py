@@ -41,7 +41,7 @@ class FakeSession:
         raise AssertionError("FakeSession.execute должен быть замокан")
 
 
-def test_save_guest_history_skipped(monkeypatch):
+def test_save_guest_history_is_persisted(monkeypatch):
     session = FakeSession()
     mock_execute = MagicMock()
     monkeypatch.setattr(session, "execute", mock_execute)
@@ -92,7 +92,7 @@ def test_process_message_calls_render_and_save(monkeypatch):
     mock_render = MagicMock(return_value=b"fake pdf")
     mock_save = MagicMock()
 
-    monkeypatch.setattr("app.service.save.render_tour_pdf", mock_render)
+    monkeypatch.setattr("app.service.save.render_pdf", mock_render)
     monkeypatch.setattr("app.service.save.save_pdf_history", mock_save)
 
     process_message(session, request)
