@@ -98,7 +98,7 @@ async def download_pdf(service: PDFServiceDep, request_id: str, request: Request
         file_bytes = await consumer.get_notice_pdf(request_id)
     except RedisError:
         log.warning("Redis unavailable while looking up notice %s", request_id)
-        file_bytes = None  # remove
+        file_bytes = None
 
     if file_bytes is not None:
         filename = f"notice_{request_id}.pdf"

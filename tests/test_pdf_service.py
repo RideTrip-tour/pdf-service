@@ -386,6 +386,8 @@ def override_service():
 def cleanup():
     yield
     app.dependency_overrides.clear()
+    if hasattr(app.state, "event_consumer"):
+        del app.state.event_consumer
 
 
 def test_generate_tour_available_for_guest(monkeypatch):
@@ -438,6 +440,8 @@ def test_generate_tour_available_for_user(monkeypatch):
 
 def test_download_available_for_everyone():
     override_service()
+    app.state.event_consumer = MagicMock()
+    app.state.event_consumer.get_notice_pdf = AsyncMock(return_value=None)
 
     response = client.get("/api/pdf/download/some-id")
 
