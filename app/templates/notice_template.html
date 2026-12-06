@@ -96,23 +96,23 @@
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.documents_money.driver_license %}checked{% endif %}"></span>
-                <span class="item-text">Водительские права</span>
+                <span class="item-text">Водительские права, если планируете арендовать автомобиль</span>
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.documents_money.inssurance %}checked{% endif %}"></span>
-                <span class="item-text">Страховка</span>
+                <span class="item-text">Медицинская страховка (убедитесь, что покрывает горнолыжный спорт или сноуборд)</span>
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.documents_money.tickets_confirmation %}checked{% endif %}"></span>
-                <span class="item-text">Билеты (подтверждение)</span>
+                <span class="item-text">Билеты и подтверждения бронирования</span>
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.documents_money.money %}checked{% endif %}"></span>
-                <span class="item-text">Наличные</span>
+                <span class="item-text">Небольшая сумма наличных</span>
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.documents_money.card %}checked{% endif %}"></span>
-                <span class="item-text">Банковская карта</span>
+                <span class="item-text">Банковская карта, и возможно кредитка, которая сможет помочь в непредвиденных ситуациях</span>
             </div>
         </div>
     </div>
@@ -123,11 +123,11 @@
         <div class="items-grid">
             <div class="item">
                 <span class="checkbox {% if payload.aidKit_protection.pills %}checked{% endif %}"></span>
-                <span class="item-text">Таблетки</span>
+                <span class="item-text">Привычные личные лекарства с запасом (обезболивающие, антигистаминное)</span>
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.aidKit_protection.bands %}checked{% endif %}"></span>
-                <span class="item-text">Бинты</span>
+                <span class="item-text">Пластыри</span>
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.aidKit_protection.callouse_bands %}checked{% endif %}"></span>
@@ -135,15 +135,15 @@
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.aidKit_protection.firs_aid %}checked{% endif %}"></span>
-                <span class="item-text">Аптечка</span>
+                <span class="item-text">Базовые средства первой помощи</span>
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.aidKit_protection.spf %}checked{% endif %}"></span>
-                <span class="item-text">Солнцезащитный крем (SPF)</span>
+                <span class="item-text">Солнцезащитный крем</span>
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.aidKit_protection.lip_balm %}checked{% endif %}"></span>
-                <span class="item-text">Гигиеническая помада</span>
+                <span class="item-text">Бальзам для губ</span>
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.aidKit_protection.sun_glasses %}checked{% endif %}"></span>
@@ -154,7 +154,7 @@
 
     <!-- 3. Техника -->
     <div class="category">
-        <div class="category-title">Техника</div>
+        <div class="category-title">Техника и связь</div>
         <div class="items-grid">
             <div class="item">
                 <span class="checkbox {% if payload.technic.phone %}checked{% endif %}"></span>
@@ -162,15 +162,15 @@
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.technic.charger %}checked{% endif %}"></span>
-                <span class="item-text">Зарядное устройство</span>
+                <span class="item-text">Зарядка</span>
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.technic.powerbank %}checked{% endif %}"></span>
-                <span class="item-text">Powerbank</span>
+                <span class="item-text">Пауэрбанк</span>
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.technic.camera %}checked{% endif %}"></span>
-                <span class="item-text">Фотоаппарат</span>
+                <span class="item-text">Камера или экшн-камера</span>
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.technic.headphones %}checked{% endif %}"></span>
@@ -178,14 +178,14 @@
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.technic.socket_adapter %}checked{% endif %}"></span>
-                <span class="item-text">Переходник для розеток</span>
+                <span class="item-text">Переходник для розетки, если нужен</span>
             </div>
         </div>
     </div>
 
     <!-- 4. Одежда -->
     <div class="category">
-        <div class="category-title">Одежда</div>
+        <div class="category-title">Одежда для гор</div>
         <div class="items-grid">
             <div class="item">
                 <span class="checkbox {% if payload.clothes.thermo %}checked{% endif %}"></span>
@@ -193,19 +193,19 @@
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.clothes.socks %}checked{% endif %}"></span>
-                <span class="item-text">Носки</span>
+                <span class="item-text">Носки для катания</span>
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.clothes.hat %}checked{% endif %}"></span>
-                <span class="item-text">Шапка</span>
+                <span class="item-text">Бафф или тонкая шапка под шлем</span>
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.clothes.light_jacket %}checked{% endif %}"></span>
-                <span class="item-text">Легкая куртка</span>
+                <span class="item-text">Флиска или легкая утепляющая куртка</span>
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.clothes.warm_pants %}checked{% endif %}"></span>
-                <span class="item-text">Теплые штаны</span>
+                <span class="item-text">Теплые брюки или легинсы</span>
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.clothes.ski_jacket %}checked{% endif %}"></span>
@@ -213,15 +213,15 @@
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.clothes.ski_pants %}checked{% endif %}"></span>
-                <span class="item-text">Горнолыжные штаны</span>
+                <span class="item-text">Горнолыжные брюки</span>
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.clothes.gloves %}checked{% endif %}"></span>
-                <span class="item-text">Перчатки</span>
+                <span class="item-text">Перчатки или варежки</span>
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.clothes.extra_gloves %}checked{% endif %}"></span>
-                <span class="item-text">Запасные перчатки</span>
+                <span class="item-text">Запасные перчатки или варежки</span>
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.clothes.helmet %}checked{% endif %}"></span>
@@ -229,15 +229,15 @@
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.clothes.ski_mask %}checked{% endif %}"></span>
-                <span class="item-text">Маска</span>
+                <span class="item-text">Горнолыжная маска</span>
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.clothes.extra_lens %}checked{% endif %}"></span>
-                <span class="item-text">Запасные линзы</span>
+                <span class="item-text">Запасная линза для маски, если есть</span>
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.clothes.shoes %}checked{% endif %}"></span>
-                <span class="item-text">Обувь</span>
+                <span class="item-text">Теплая обувь</span>
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.clothes.comf_clothes %}checked{% endif %}"></span>
@@ -245,7 +245,7 @@
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.clothes.swimm_stuff %}checked{% endif %}"></span>
-                <span class="item-text">Купальные принадлежности</span>
+                <span class="item-text">Купальник и шлепанцы, если в отеле есть бассейн или SPA</span>
             </div>
         </div>
     </div>
@@ -256,7 +256,7 @@
         <div class="items-grid">
             <div class="item">
                 <span class="checkbox {% if payload.equipment.ski_snowboard %}checked{% endif %}"></span>
-                <span class="item-text">Лыжи / Сноуборд</span>
+                <span class="item-text">Лыжи или сноуборд</span>
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.equipment.boots %}checked{% endif %}"></span>
@@ -276,14 +276,14 @@
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.equipment.care_equipment %}checked{% endif %}"></span>
-                <span class="item-text">Средства для ухода за снаряжением</span>
+                <span class="item-text">Все необходимое для ухода за снаряжением</span>
             </div>
         </div>
     </div>
 
     <!-- 6. Лайфхаки -->
     <div class="category">
-        <div class="category-title">Лайфхаки</div>
+        <div class="category-title">Лайфхаки от команды "3шага."</div>
         <div class="items-grid">
             <div class="item">
                 <span class="checkbox {% if payload.lifehacks.buff_not_scarf %}checked{% endif %}"></span>
@@ -291,51 +291,51 @@
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.lifehacks.extra_gloves %}checked{% endif %}"></span>
-                <span class="item-text">Взять запасные перчатки</span>
+                <span class="item-text">Запасные перчатки на случай снега и мокрых рукавиц</span>
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.lifehacks.thermos %}checked{% endif %}"></span>
-                <span class="item-text">Термос</span>
+                <span class="item-text">Термос для горячего напитка</span>
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.lifehacks.warm_insoles %}checked{% endif %}"></span>
-                <span class="item-text">Теплые стельки</span>
+                <span class="item-text">Теплые стельки, если мерзнут ноги</span>
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.lifehacks.long_charger %}checked{% endif %}"></span>
-                <span class="item-text">Длинный удлинитель</span>
+                <span class="item-text">Длинный кабель для зарядки</span>
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.lifehacks.plastik_bag %}checked{% endif %}"></span>
-                <span class="item-text">Пакеты</span>
+                <span class="item-text">Непромокаемый пакет для мокрых вещей</span>
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.lifehacks.room_number %}checked{% endif %}"></span>
-                <span class="item-text">Запомнить номер комнаты</span>
+                <span class="item-text">Запишите номер комнаты в отеле - в телефон, а если хочется совсем надежно, то и на бумагу</span>
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.lifehacks.no_test_drive %}checked{% endif %}"></span>
-                <span class="item-text">Не брать на тест-драйв</span>
+                <span class="item-text">Не устраивайте тест-драйв совершенно новой экипировки в первый день катания</span>
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.lifehacks.expiration_date %}checked{% endif %}"></span>
-                <span class="item-text">Проверить сроки годности</span>
+                <span class="item-text">Проверить сроки действия паспорта и страховки</span>
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.lifehacks.forecast %}checked{% endif %}"></span>
-                <span class="item-text">Посмотреть прогноз погоды</span>
+                <span class="item-text">Посмотреть прогноз</span>
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.lifehacks.save_tickets %}checked{% endif %}"></span>
-                <span class="item-text">Сохранить билеты</span>
+                <span class="item-text">Сохранить билеты и брони офлайн</span>
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.lifehacks.download_map %}checked{% endif %}"></span>
-                <span class="item-text">Скачать карту</span>
+                <span class="item-text">Скачать карту курорта</span>
             </div>
             <div class="item">
                 <span class="checkbox {% if payload.lifehacks.charge_technic %}checked{% endif %}"></span>
-                <span class="item-text">Зарядить технику</span>
+                <span class="item-text">Зарядить технику и пауэрбанк</span>
             </div>
         </div>
     </div>

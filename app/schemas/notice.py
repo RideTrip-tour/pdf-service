@@ -4,7 +4,7 @@ from pydantic import BaseModel
 class DocumentsMoney(BaseModel):
     passport: bool = False
     driver_license: bool = False
-    inssurance: bool = False
+    insurance: bool = False
     tickets_confirmation: bool = False
     money: bool = False
     card: bool = False
@@ -14,7 +14,7 @@ class AidKitProtection(BaseModel):
     pills: bool = False
     bands: bool = False
     callouse_bands: bool = False
-    firs_aid: bool = False
+    first_aid: bool = False
     spf: bool = False
     lip_balm: bool = False
     sun_glasses: bool = False
