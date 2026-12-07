@@ -17,14 +17,8 @@ from app.crud.pdf_history import (
 from app.dependencies.auth import get_current_user_id, get_optional_user_id
 from app.publishers.connectors import PublishResult
 from app.routes.pdf import router
-from app.schemas.contracts import (
-    Accommodation,
-    Dates,
-    PdfRequest,
-    Route,
-    TourPdfPayload,
-    Travelers,
-)
+from app.schemas.common import TourPdfRequest
+from app.schemas.tour import Accommodation, Dates, Route, TourPdfPayload, Travelers
 from app.service.pdf import PDFService, get_pdf_service
 from app.service.renderer import render_tour_pdf
 from app.service.sanitize import sanitize_payload, sanitize_string
@@ -47,11 +41,11 @@ class FakeSession:
         raise AssertionError("FakeSession.execute должен быть замокан")
 
 
-def test_save_guest_history_skipped(monkeypatch):
+def test_save_guest_history_is_persisted(monkeypatch):
     session = FakeSession()
     mock_execute = MagicMock()
     monkeypatch.setattr(session, "execute", mock_execute)
-    request = PdfRequest(
+    request = TourPdfRequest(
         request_id="guest-1",
         user_id=None,
         payload=TourPdfPayload(route=Route(from_place="A", to_place="B")),
@@ -67,7 +61,7 @@ def test_save_user_history(monkeypatch):
     session = FakeSession()
     mock_execute = MagicMock()
     monkeypatch.setattr(session, "execute", mock_execute)
-    request = PdfRequest(
+    request = TourPdfRequest(
         request_id="user-1",
         user_id=42,
         payload=TourPdfPayload(
@@ -89,7 +83,7 @@ def test_save_user_history(monkeypatch):
 
 def test_process_message_calls_render_and_save(monkeypatch):
     session = MagicMock()
-    request = PdfRequest(
+    request = TourPdfRequest(
         request_id="test-1",
         user_id=1,
         payload=TourPdfPayload(route=Route(from_place="A", to_place="B")),
@@ -98,7 +92,7 @@ def test_process_message_calls_render_and_save(monkeypatch):
     mock_render = MagicMock(return_value=b"fake pdf")
     mock_save = MagicMock()
 
-    monkeypatch.setattr("app.service.save.render_tour_pdf", mock_render)
+    monkeypatch.setattr("app.service.save.render_pdf", mock_render)
     monkeypatch.setattr("app.service.save.save_pdf_history", mock_save)
 
     process_message(session, request)
@@ -115,13 +109,13 @@ def test_sanitize_payload_handles_none(monkeypatch):
 
 def test_empty_payload_raises_error():
     with pytest.raises(ValidationError) as exc_info:
-        PdfRequest(request_id="test", payload=TourPdfPayload())
+        TourPdfRequest(request_id="test", payload=TourPdfPayload())
     assert "At least one parameter requireed" in str(exc_info.value)
 
 
 def test_one_param_is_valid():
     payload = TourPdfPayload(route=Route(from_place="Москва", to_place="Сочи"))
-    request = PdfRequest(request_id="test", payload=payload)
+    request = TourPdfRequest(request_id="test", payload=payload)
     assert request.request_id == "test"
 
 
@@ -392,6 +386,8 @@ def override_service():
 def cleanup():
     yield
     app.dependency_overrides.clear()
+    if hasattr(app.state, "event_consumer"):
+        del app.state.event_consumer
 
 
 def test_generate_tour_available_for_guest(monkeypatch):
@@ -444,6 +440,8 @@ def test_generate_tour_available_for_user(monkeypatch):
 
 def test_download_available_for_everyone():
     override_service()
+    app.state.event_consumer = MagicMock()
+    app.state.event_consumer.get_notice_pdf = AsyncMock(return_value=None)
 
     response = client.get("/api/pdf/download/some-id")
 
@@ -474,7 +472,9 @@ def test_history_available_for_user():
 
 
 def test_handle_generate_pdf_skips_if_exists(monkeypatch):
-    request = PdfRequest(request_id="test-123", payload={"route": {"from_place": "A"}})
+    request = TourPdfRequest(
+        request_id="test-123", payload={"route": {"from_place": "A"}}
+    )
     mock_db = MagicMock()
     monkeypatch.setattr(
         "app.broker.handlers.SessionLocal",
@@ -495,7 +495,9 @@ def test_handle_generate_pdf_skips_if_exists(monkeypatch):
 
 
 def test_handle_generate_pdf_generates_if_not_exists(monkeypatch):
-    request = PdfRequest(request_id="test-456", payload={"route": {"from_place": "A"}})
+    request = TourPdfRequest(
+        request_id="test-456", payload={"route": {"from_place": "A"}}
+    )
     mock_db = MagicMock()
     monkeypatch.setattr(
         "app.broker.handlers.SessionLocal",

@@ -1,4 +1,5 @@
 import logging
+from typing import Any
 
 from celery.exceptions import SoftTimeLimitExceeded
 from redis.exceptions import ConnectionError as RedisConnectionError
@@ -8,7 +9,7 @@ from sqlalchemy.exc import OperationalError
 from app.broker.handlers import handle_generate_pdf
 from app.broker.worker import celery_app
 from app.publishers import event_publisher
-from app.schemas.contracts import PdfRequest
+from app.schemas.common import NoticePdfRequest, TourPdfRequest
 from app.utils.constants import DOWNLOAD_URL, TASK_NAME
 from app.utils.exceptions import PermanentError
 from config import settings
@@ -27,8 +28,12 @@ RETRYABLE_EXCEPTIONS = (
 @celery_app.task(
     bind=True, max_retries=3, name=TASK_NAME, soft_time_limit=25, time_limit=30
 )
-def generate_pdf_task(self, request_data: dict):
-    request = PdfRequest(**request_data)
+def generate_pdf_task(self: Any, request_data: dict) -> dict:
+    request: NoticePdfRequest | TourPdfRequest
+    if request_data.get("document_type") == "notice":
+        request = NoticePdfRequest.model_validate(request_data)
+    else:
+        request = TourPdfRequest.model_validate(request_data)
     try:
         event_publisher.task_processing(request.request_id, "Preparing data...")
         event_publisher.task_processing(request.request_id, "Rendering the document...")
