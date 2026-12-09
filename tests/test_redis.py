@@ -5,9 +5,12 @@ import pytest
 from celery.exceptions import Retry, SoftTimeLimitExceeded
 from sqlalchemy.exc import OperationalError
 
-from app.broker.tasks import generate_pdf_task
+from app.broker.tasks import GeneratePdfTask
+from app.broker.worker import celery_app
 from app.publishers.event_consumer import EventConsumer
 from app.utils.exceptions import PermanentError
+
+generate_pdf_task = celery_app.tasks[GeneratePdfTask.name]
 
 
 def test_generate_pdf_task_publishes_to_redis_on_success(monkeypatch):

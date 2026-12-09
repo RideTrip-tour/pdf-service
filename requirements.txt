@@ -26,6 +26,7 @@ celery[redis]==5.6.3
     # via
     #   -r requirements.in
     #   flower
+    #   task-publisher
 cffi==2.1.1
     # via weasyprint
 click==8.5.1
@@ -95,13 +96,14 @@ psycopg2-binary==2.9.9
     # via -r requirements.in
 pycparser==3.12
     # via cffi
-pydantic==2.14.3
+pydantic==2.14.4
     # via
     #   fastapi
     #   pydantic-settings
-pydantic-core==2.50.4
+    #   task-publisher
+pydantic-core==2.50.5
     # via pydantic
-pydantic-settings==2.1.0
+pydantic-settings==2.14.2
     # via -r requirements.in
 pydyf==0.13.0
     # via weasyprint
@@ -121,10 +123,12 @@ redis==6.4.0
     # via
     #   -r requirements.in
     #   kombu
-sqlalchemy==2.0.25
+    #   task-publisher
+sqlalchemy[asyncio]==2.0.25
     # via
     #   -r requirements.in
     #   alembic
+    #   task-publisher
 sse-starlette==3.6.0
     # via -r requirements.in
 starlette==1.10.0
@@ -132,6 +136,8 @@ starlette==1.10.0
     #   -r requirements.in
     #   fastapi
     #   sse-starlette
+task-publisher @ git+https://github.com/RideTrip-tour/task_publisher.git@f98f95514656cd185212e0260e224adb02edfc4b
+    # via -r requirements.in
 tinycss2==1.5.1
     # via
     #   cssselect2
@@ -157,6 +163,7 @@ typing-inspection==0.4.5
     # via
     #   fastapi
     #   pydantic
+    #   pydantic-settings
 tzdata==2026.6
     # via
     #   kombu

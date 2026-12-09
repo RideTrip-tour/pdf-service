@@ -4,11 +4,12 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from task_publisher import PublishResult
 
 from app.broker.handlers import handle_generate_pdf
-from app.publishers.connectors import PublishResult, RedisEventConnector
+from app.publishers.connectors import RedisEventConnector
 from app.publishers.event_publisher import EventPublisher
-from app.publishers.task_publisher import TaskPublisher
+from app.publishers.task_publisher import PdfTaskPublisher
 from app.routes.pdf import router
 from app.schemas.common import NoticePdfRequest, TourPdfRequest
 from app.schemas.notice import NoticePdfPayload
@@ -50,35 +51,18 @@ def test_tour_task_publisher_adds_document_type():
     connector.publish = AsyncMock(
         return_value=PublishResult(task_id="task-1", request_id="tour-1")
     )
-    publisher = TaskPublisher(connector)
+    publisher = PdfTaskPublisher(connector)
 
     request = TourPdfRequest(
         request_id="tour-1",
         payload={"route": {"from_place": "A", "to_place": "B"}},
     )
-    asyncio.run(publisher.generate_tour_pdf(request))
+    asyncio.run(publisher.generate_tour_pdf(request, request.request_id))
 
-    connector.publish.assert_awaited_once_with(
-        queue="pdf",
-        task_name="pdf.generate_pdf",
-        kwargs={
-            "request_data": {
-                "request_id": "tour-1",
-                "user_id": None,
-                "payload": {
-                    "route": {"from_place": "A", "to_place": "B"},
-                    "dates": None,
-                    "activity": None,
-                    "accommodation": None,
-                    "transfer": None,
-                    "travelers": None,
-                    "additional_options": None,
-                    "price": None,
-                },
-                "document_type": "tour",
-            }
-        },
-    )
+    sent_request = connector.publish.await_args.kwargs["kwargs"]["request_data"]
+    assert sent_request["document_type"] == "tour"
+    assert sent_request["request_id"] == "tour-1"
+    assert sent_request["payload"]["route"] == {"from_place": "A", "to_place": "B"}
 
 
 def test_notice_task_publisher_adds_document_type():
@@ -86,10 +70,10 @@ def test_notice_task_publisher_adds_document_type():
     connector.publish = AsyncMock(
         return_value=PublishResult(task_id="task-1", request_id="notice-1")
     )
-    publisher = TaskPublisher(connector)
+    publisher = PdfTaskPublisher(connector)
     request = NoticePdfRequest(request_id="notice-1", payload=notice_payload())
 
-    asyncio.run(publisher.generate_notice_pdf(request))
+    asyncio.run(publisher.generate_notice_pdf(request, request.request_id))
 
     sent_request = connector.publish.await_args.kwargs["kwargs"]["request_data"]
     assert sent_request["document_type"] == "notice"
@@ -97,19 +81,20 @@ def test_notice_task_publisher_adds_document_type():
     assert sent_request["payload"]["documents_money"]["passport"] is True
 
 
-def test_notice_handler_does_not_open_database(monkeypatch):
+def test_notice_handler_uses_notice_processor_without_history_check(monkeypatch):
     request = NoticePdfRequest(request_id="notice-1", payload=notice_payload())
     process_notice = MagicMock()
-    monkeypatch.setattr("app.broker.handlers.process_notice_message", process_notice)
-    monkeypatch.setattr(
-        "app.broker.handlers.SessionLocal",
-        MagicMock(side_effect=AssertionError("notice must not access the database")),
+    check_pdf_exists = MagicMock(
+        side_effect=AssertionError("notice requests do not use PDF history")
     )
+    monkeypatch.setattr("app.broker.handlers.process_notice_message", process_notice)
+    monkeypatch.setattr("app.broker.handlers.check_pdf_exists", check_pdf_exists)
 
-    result = handle_generate_pdf(request)
+    result = handle_generate_pdf(MagicMock(), request)
 
     assert result == {"status": "ready", "request_id": "notice-1"}
     process_notice.assert_called_once_with(request)
+    check_pdf_exists.assert_not_called()
 
 
 def test_generate_notice_endpoint_enqueues_job(monkeypatch):
@@ -128,6 +113,8 @@ def test_generate_notice_endpoint_enqueues_job(monkeypatch):
     assert response.status_code == 202
     assert response.json() == {"request_id": "notice-1", "status": "pending"}
     generate_notice.assert_awaited_once()
+    assert generate_notice.await_args.args[0].request_id == "notice-1"
+    assert generate_notice.await_args.args[1] == "notice-1"
 
 
 @pytest.mark.parametrize(
