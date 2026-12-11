@@ -21,7 +21,7 @@ async def generate_pdf(
     user_id: AnonymDep,
 ):
     request.user_id = user_id
-    result = await task_publisher.generate_tour_pdf(request)
+    result = await task_publisher.generate_tour_pdf(request, request.request_id)
     return {
         "request_id": result.request_id,
         "status": TaskStatus.PENDING,
@@ -30,7 +30,7 @@ async def generate_pdf(
 
 @router.post("/generate_notice", status_code=202)
 async def generate_notice(request: NoticePdfRequest):
-    result = await task_publisher.generate_notice_pdf(request)
+    result = await task_publisher.generate_notice_pdf(request, request.request_id)
     return {
         "request_id": result.request_id,
         "status": TaskStatus.PENDING,
